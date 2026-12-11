@@ -34,6 +34,7 @@ export function SiteFooter() {
           <Link href="/">{t.home}</Link>
           <Link href="/products">{t.products}</Link>
           <Link href="/brands">{t.brands}</Link>
+          <Link href="/blogs">{t.blogs}</Link>
           <Link href="/about">{t.about}</Link>
           <Link href="/professionals">{t.professionals}</Link>
           <Link href="/contact">{t.contact}</Link>
@@ -41,7 +42,6 @@ export function SiteFooter() {
         </div>
         <div>
           <h4>{t.productCategories}</h4>
-          <Link href="/products/plumbing">Plumbing</Link>
           <Link href="/products/sanitaryware">Sanitaryware</Link>
           <Link href="/products/bathroom-fittings">Bathroom Fittings</Link>
           <Link href="/products/tiles">Tiles</Link>

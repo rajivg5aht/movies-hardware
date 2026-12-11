@@ -10,16 +10,6 @@ export interface Brand {
 
 export const brands: Brand[] = [
   {
-    id: "nepatop",
-    slug: "nepatop",
-    name: "Nepatop",
-    displayName: "Nepatop",
-    description:
-      "Pipes and fittings products available through our store. Enquire about specific Nepatop products, sizes and availability.",
-    productArea: "Pipes & Fittings",
-    categoryIds: ["ppr-pipes-fittings", "plumbing"],
-  },
-  {
     id: "tata-water-pumps",
     slug: "tata-water-pumps",
     name: "Tata Water Pumps",

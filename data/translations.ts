@@ -4,6 +4,13 @@ export const translations = {
   en: {
     home: "Home",
     products: "Products",
+    blogs: "Blogs",
+    menu: "Menu",
+    closeMenu: "Close",
+    exploreByCategory: "Explore by Category",
+    menuBathroomSanitary: "Bathroom & Sanitary",
+    menuTilesSurfaces: "Tiles & Surfaces",
+    menuPumpsMachinery: "Pumps & Machinery",
     brands: "Brands",
     about: "About Us",
     why: "Why Choose Us",
@@ -16,6 +23,7 @@ export const translations = {
     viewCategory: "View category",
     viewDetails: "View details",
     viewAllProducts: "View all products",
+    viewAllBlogs: "View all blogs",
     viewAllBrands: "View all brands",
     viewAllFaqs: "View all FAQs",
     getPrice: "Get price",
@@ -27,6 +35,11 @@ export const translations = {
     whatsappUs: "WhatsApp us",
     callUs: "Call us",
     chatOnWhatsapp: "Chat on WhatsApp",
+    searchProducts: "Search products",
+    cart: "Cart",
+    profile: "Profile",
+    cartComingSoon: "Cart is coming soon.",
+    profileComingSoon: "Profile is coming soon.",
     getDirections: "Get directions",
     visitStore: "Visit our store",
     searchPlaceholder: "Search products, pipes, fittings, pumps...",
@@ -88,6 +101,23 @@ export const translations = {
     copyright: "© Movies Sanitary and Tiles Trade Link. All rights reserved.",
     // About page
     aboutTitle: "Built From a Small Plumbing Store",
+    ourStoryTitle: "Our Story",
+    ourStoryBody:
+      "Our unwavering commitment to innovation and craftsmanship defines MSTTL, setting us apart through quality, precision, and reliability. Since our establishment, we have continuously embraced modern manufacturing techniques and advanced technologies to deliver products that meet the evolving needs of our customers. From carefully selected materials to meticulous engineering and flawless finishes, every product reflects our dedication to excellence, durability, and the highest standards of performance.",
+    aboutMsttl: "ABOUT MSTTL",
+    innovationTitle: "Innovation\nThat Enhances\nEveryday Living",
+    innovationWaterSaving: "Water Saving Technology",
+    innovationWaterSavingBody:
+      "Efficient designs that reduce water use without compromising performance.",
+    innovationSmartControls: "Smart Controls",
+    innovationSmartControlsBody:
+      "Intuitive technology for effortless control and convenience.",
+    innovationAdvancedFinishes: "Advanced Finishes",
+    innovationAdvancedFinishesBody:
+      "Durable finishes that maintain beauty and long-lasting quality.",
+    innovationSustainable: "Sustainable Manufacturing",
+    innovationSustainableBody:
+      "Responsible processes focused on minimizing environmental impact.",
     aboutIntro:
       "Established in 2060 B.S., Movies Sanitary and Tiles Trade Link began as a small plumbing-focused store with approximately NPR 50,000 in starting capital.",
     aboutGrowth:
@@ -123,6 +153,13 @@ export const translations = {
   ne: {
     home: "होम",
     products: "उत्पादन",
+    blogs: "ब्लग",
+    menu: "मेनु",
+    closeMenu: "बन्द गर्नुहोस्",
+    exploreByCategory: "वर्गअनुसार हेर्नुहोस्",
+    menuBathroomSanitary: "बाथरुम र सेनिटरी",
+    menuTilesSurfaces: "टायल्स र सतहहरू",
+    menuPumpsMachinery: "पम्प र मेसिनरी",
     brands: "ब्रान्ड",
     about: "हाम्रो बारेमा",
     why: "हामीलाई किन रोज्ने",
@@ -135,6 +172,7 @@ export const translations = {
     viewCategory: "वर्ग हेर्नुहोस्",
     viewDetails: "विवरण हेर्नुहोस्",
     viewAllProducts: "सबै उत्पादन हेर्नुहोस्",
+    viewAllBlogs: "सबै ब्लगहरू हेर्नुहोस्",
     viewAllBrands: "सबै ब्रान्ड हेर्नुहोस्",
     viewAllFaqs: "सबै प्रश्नहरू हेर्नुहोस्",
     getPrice: "मूल्य पत्ता लगाउनुहोस्",
@@ -146,6 +184,11 @@ export const translations = {
     whatsappUs: "ह्वाट्सएप गर्नुहोस्",
     callUs: "फोन गर्नुहोस्",
     chatOnWhatsapp: "ह्वाट्सएपमा कुरा गर्नुहोस्",
+    searchProducts: "उत्पादन खोज्नुहोस्",
+    cart: "कार्ट",
+    profile: "प्रोफाइल",
+    cartComingSoon: "कार्ट सुविधा चाँडै आउँदैछ।",
+    profileComingSoon: "प्रोफाइल सुविधा चाँडै आउँदैछ।",
     getDirections: "बाटो पत्ता लगाउनुहोस्",
     visitStore: "हाम्रो स्टोरमा आउनुहोस्",
     searchPlaceholder: "उत्पादन, पाइप, फिटिङ, पम्प खोज्नुहोस्...",
@@ -194,6 +237,23 @@ export const translations = {
     contactInfo: "सम्पर्क",
     copyright: "© Movies Sanitary and Tiles Trade Link. सर्वाधिकार सुरक्षित।",
     aboutTitle: "सानो प्लम्बिङ पसलबाट निर्माण",
+    ourStoryTitle: "हाम्रो कथा",
+    ourStoryBody:
+      "नवप्रवर्तन र सीपप्रतिको हाम्रो अटल प्रतिबद्धताले गुणस्तर, सटीकता र विश्वसनीयतामार्फत MSTTL लाई फरक बनाउँछ। स्थापना भएदेखि, ग्राहकका बदलिँदा आवश्यकताहरू पूरा गर्ने उत्पादनहरू उपलब्ध गराउन हामीले आधुनिक उत्पादन विधि र उन्नत प्रविधि निरन्तर अपनाएका छौँ। सावधानीपूर्वक छानिएका सामग्रीदेखि सूक्ष्म इन्जिनियरिङ र उत्कृष्ट फिनिसिङसम्म, हरेक उत्पादनले उत्कृष्टता, टिकाउपन र उच्च कार्यसम्पादन मापदण्डप्रतिको हाम्रो समर्पण झल्काउँछ।",
+    aboutMsttl: "MSTTL बारे",
+    innovationTitle: "दैनिक जीवनलाई\nसहज बनाउने\nनवप्रवर्तन",
+    innovationWaterSaving: "पानी बचत गर्ने प्रविधि",
+    innovationWaterSavingBody:
+      "कार्यसम्पादनमा सम्झौता नगरी पानीको खपत घटाउने प्रभावकारी डिजाइन।",
+    innovationSmartControls: "स्मार्ट नियन्त्रण",
+    innovationSmartControlsBody:
+      "सहज नियन्त्रण र सुविधाका लागि सरल र बुद्धिमानी प्रविधि।",
+    innovationAdvancedFinishes: "उन्नत फिनिसिङ",
+    innovationAdvancedFinishesBody:
+      "सौन्दर्य कायम राख्दै दीर्घकालीन गुणस्तर दिने टिकाउ फिनिसिङ।",
+    innovationSustainable: "दिगो उत्पादन",
+    innovationSustainableBody:
+      "वातावरणीय प्रभाव न्यून गर्ने जिम्मेवार प्रक्रियाहरू।",
     aboutIntro:
       "२०६० सालमा स्थापित, Movies Sanitary and Tiles Trade Link लगभग रु. ५०,००० को प्रारम्भिक पुँजीमा सानो प्लम्बिङ-केन्द्रित पसलको रूपमा सुरु भएको थियो।",
     aboutGrowth:

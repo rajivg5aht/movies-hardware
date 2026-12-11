@@ -47,13 +47,7 @@ export default function BrandDetailPage({
               <strong
                 className={brand.id === "tata-water-pumps" ? "tata" : ""}
               >
-                {brand.id === "nepatop" ? (
-                  <>
-                    nepa<span>top</span>
-                  </>
-                ) : (
-                  brand.displayName
-                )}
+                {brand.displayName}
               </strong>
             </div>
             <div>

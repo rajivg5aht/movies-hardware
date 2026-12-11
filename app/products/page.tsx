@@ -9,7 +9,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Icon } from "@/components/ui/Icon";
 import { useLanguage } from "@/lib/language-context";
 import { categories } from "@/data/categories";
-import { products, searchProducts } from "@/data/products";
+import { getProductsByCategory, products, searchProducts } from "@/data/products";
 import { whatsappLink } from "@/data/site";
 import { ProductCard } from "@/components/products/ProductCard";
 import { CategoryCard } from "@/components/products/CategoryCard";
@@ -22,7 +22,10 @@ export default function ProductsPage() {
   const filteredProducts = useMemo(() => {
     let result = search ? searchProducts(search) : products;
     if (activeCategory !== "all") {
-      result = result.filter((p) => p.categoryId === activeCategory);
+      const categoryProductIds = new Set(
+        getProductsByCategory(activeCategory).map((product) => product.id)
+      );
+      result = result.filter((product) => categoryProductIds.has(product.id));
     }
     return result;
   }, [search, activeCategory]);
@@ -60,9 +63,7 @@ export default function ProductsPage() {
                     <span className="filter-count">{products.length}</span>
                   </button>
                   {categories.map((cat) => {
-                    const count = products.filter(
-                      (p) => p.categoryId === cat.id
-                    ).length;
+                    const count = getProductsByCategory(cat.id).length;
                     return (
                       <button
                         key={cat.id}

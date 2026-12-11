@@ -1,43 +1,134 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { categories } from "@/data/categories";
+import { siteConfig, whatsappLink } from "@/data/site";
 import { Icon } from "@/components/ui/Icon";
 import { useLanguage } from "@/lib/language-context";
-import { siteConfig, whatsappLink } from "@/data/site";
-import { categories } from "@/data/categories";
+
+const CATEGORY_GROUPS = [
+  {
+    titleKey: "menuBathroomSanitary",
+    categoryIds: ["sanitaryware", "bathroom-fittings", "faucets", "showers"],
+  },
+  { titleKey: "menuTilesSurfaces", categoryIds: ["tiles"] },
+  {
+    titleKey: "menuPumpsMachinery",
+    categoryIds: ["water-pumps", "machinery", "urban-biogas"],
+  },
+] as const;
 
 export function SiteHeader() {
   const { t, isNepali, toggleLanguage } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [productsOpen, setProductsOpen] = useState(false);
+  const [comingSoonFeature, setComingSoonFeature] = useState<"cart" | "profile" | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
   const pathname = usePathname();
-
-  // Close menu on route change
-  useEffect(() => {
+  const isHome = pathname === "/";
+  const isScrolledRef = useRef(false);
+  const isScrollingRef = useRef(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = () => {
     setMenuOpen(false);
-    setProductsOpen(false);
-  }, [pathname]);
-
-  // Prevent body scroll when mobile menu is open
-  useEffect(() => {
-    if (menuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
+    menuTriggerRef.current?.focus();
+  };
+  const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      pathname !== "/"
+    ) {
+      return;
     }
+
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    window.dispatchEvent(new Event("msttl:restart-hero"));
+  };
+
+  useEffect(() => {
+    const closeOnHistoryNavigation = () => setMenuOpen(false);
+    window.addEventListener("popstate", closeOnHistoryNavigation);
+    return () => window.removeEventListener("popstate", closeOnHistoryNavigation);
+  }, []);
+
+  useEffect(() => {
+    let idleTimer = 0;
+
+    const setScrolling = (scrolling: boolean) => {
+      if (isScrollingRef.current === scrolling) return;
+
+      isScrollingRef.current = scrolling;
+      setIsScrolling(scrolling);
+    };
+
+    const updateScrollBrand = () => {
+      const scrolled = window.scrollY > 120;
+      if (isScrolledRef.current !== scrolled) {
+        isScrolledRef.current = scrolled;
+        setIsScrolled(scrolled);
+      }
+
+      setScrolling(true);
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => setScrolling(false), 220);
+    };
+
+    const frameId = window.requestAnimationFrame(updateScrollBrand);
+    window.addEventListener("scroll", updateScrollBrand, { passive: true });
+
     return () => {
-      document.body.style.overflow = "";
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(idleTimer);
+      window.removeEventListener("scroll", updateScrollBrand);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!comingSoonFeature) return;
+
+    const timeoutId = window.setTimeout(() => setComingSoonFeature(null), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [comingSoonFeature]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuTriggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
     };
   }, [menuOpen]);
 
-  const isActive = (path: string) => pathname === path;
+  const menuCategoryGroups = CATEGORY_GROUPS.map(({ titleKey, categoryIds }) => ({
+    title: t[titleKey],
+    categories: categories.filter((category) =>
+      categoryIds.some((categoryId) => categoryId === category.id)
+    ),
+  }));
 
   return (
     <>
-      {/* Announcement bar */}
-      <div className="utility-bar">
+      <div className={`utility-bar${isHome ? " utility-bar-home" : ""}`}>
         <div className="shell utility-inner">
           <p>
             <Icon name="pin" size={15} /> {siteConfig.location}
@@ -59,117 +150,37 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Main header */}
-      <header className="site-header">
-        <div className="shell nav-wrap">
-          <Link href="/" className="brand" aria-label="Go to home">
-            <span className="brand-mark">M</span>
+      <header
+        className={`site-header${isHome ? " site-header-home" : ""}${
+          isScrolled ? " is-scrolled" : ""
+        }${isScrolling ? " is-scrolling" : ""}`}
+      >
+        <div className="shell nav-wrap nav-wrap-menu">
+          <button
+            ref={menuTriggerRef}
+            className="menu-trigger"
+            type="button"
+            aria-controls="site-menu"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? t.closeMenu : t.menu}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <Icon name="menu" size={21} />
+            <span>{t.menu}</span>
+          </button>
+
+          <Link
+            href="/"
+            className="brand brand-wordmark"
+            aria-label="MSTTL home"
+            onClick={handleBrandClick}
+          >
             <span className="brand-copy">
-              <strong>MOVIES</strong>
-              <small>Sanitary &amp; Tiles Trade Link</small>
+              <strong>MSTTL</strong>
             </span>
           </Link>
 
-          <nav
-            className={`desktop-nav ${menuOpen ? "open" : ""}`}
-            aria-label="Primary navigation"
-          >
-            <Link href="/" className={isActive("/") ? "nav-active" : ""}>
-              {t.home}
-            </Link>
-
-            {/* Products with dropdown */}
-            <div className="nav-dropdown-wrapper">
-              <button
-                className={`nav-dropdown-trigger ${pathname.startsWith("/products") ? "nav-active" : ""}`}
-                onClick={() => setProductsOpen(!productsOpen)}
-                onMouseEnter={() => setProductsOpen(true)}
-                aria-expanded={productsOpen}
-              >
-                {t.products} <Icon name="chevron" size={16} />
-              </button>
-              {productsOpen && (
-                <div
-                  className="nav-dropdown-menu"
-                  onMouseLeave={() => setProductsOpen(false)}
-                >
-                  <div className="nav-dropdown-grid">
-                    {categories.map((cat) => (
-                      <Link
-                        key={cat.id}
-                        href={`/products/${cat.slug}`}
-                        className="nav-dropdown-item"
-                        onClick={() => setProductsOpen(false)}
-                      >
-                        <span className="nav-dropdown-name">
-                          {isNepali ? cat.nepali : cat.name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="nav-dropdown-footer">
-                    <Link
-                      href="/products"
-                      className="text-link"
-                      onClick={() => setProductsOpen(false)}
-                    >
-                      {t.viewAllProducts} <Icon name="arrow" size={16} />
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Mobile products expand */}
-            <div className="mobile-products-expand">
-              <Link href="/products" className={pathname.startsWith("/products") ? "nav-active" : ""}>
-                {t.products}
-              </Link>
-            </div>
-
-            <Link
-              href="/brands"
-              className={isActive("/brands") ? "nav-active" : ""}
-            >
-              {t.brands}
-            </Link>
-            <Link
-              href="/about"
-              className={isActive("/about") ? "nav-active" : ""}
-            >
-              {t.about}
-            </Link>
-            <Link
-              href="/professionals"
-              className={isActive("/professionals") ? "nav-active" : ""}
-            >
-              {t.professionals}
-            </Link>
-            <Link
-              href="/contact"
-              className={isActive("/contact") ? "nav-active" : ""}
-            >
-              {t.contact}
-            </Link>
-
-            <div className="mobile-menu-actions">
-              <Link href="/faq" className="mobile-menu-faq">
-                {t.faq}
-              </Link>
-              <a
-                className="button button-copper"
-                href={whatsappLink(
-                  "Hello, I would like to enquire about a product."
-                )}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Icon name="message" size={18} /> {t.enquire}
-              </a>
-            </div>
-          </nav>
-
-          <div className="nav-actions">
+          <div className="header-actions">
             <button
               className="language-switch"
               onClick={toggleLanguage}
@@ -179,26 +190,178 @@ export function SiteHeader() {
               <i>/</i>
               <span className={isNepali ? "active nepali" : ""}>नेपाली</span>
             </button>
-            <a
-              className="button button-copper header-enquire"
-              href={whatsappLink(
-                "Hello, I would like to enquire about a product."
-              )}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/products"
+              className="header-contact-link"
+              aria-label={t.searchProducts}
+              title={t.searchProducts}
             >
-              {t.enquire} <Icon name="arrow" size={17} />
-            </a>
+              <Icon name="search" size={21} />
+            </Link>
             <button
-              className="menu-toggle"
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className="header-contact-link header-cart"
+              type="button"
+              aria-label={t.cart}
+              title={t.cart}
+              onClick={() => setComingSoonFeature("cart")}
             >
-              {menuOpen ? <Icon name="close" /> : <Icon name="menu" />}
+              <Icon name="cart" size={21} />
+              <span className="header-cart-count" aria-hidden="true">0</span>
+            </button>
+            <button
+              className="header-contact-link"
+              type="button"
+              aria-label={t.profile}
+              title={t.profile}
+              onClick={() => setComingSoonFeature("profile")}
+            >
+              <Icon name="profile" size={20} />
             </button>
           </div>
+          {comingSoonFeature && (
+            <span className="header-coming-soon" role="status" aria-live="polite">
+              {comingSoonFeature === "cart" ? t.cartComingSoon : t.profileComingSoon}
+            </span>
+          )}
         </div>
       </header>
+
+      {isHome && (
+        <Link
+          href="/"
+          className={`scroll-brand-badge${isScrolled ? " is-visible" : ""}`}
+          aria-label="MSTTL home"
+          aria-hidden={!isScrolled}
+          tabIndex={isScrolled ? 0 : -1}
+          onClick={handleBrandClick}
+        >
+          MSTTL
+        </Link>
+      )}
+
+      {menuOpen && (
+        <div
+          className="mega-menu-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setMenuOpen(false);
+          }}
+        >
+          <div
+            id="site-menu"
+            className="mega-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.menu}
+          >
+            <aside className="mega-menu-sidebar">
+              <button
+                ref={closeButtonRef}
+                className="menu-close"
+                type="button"
+                onClick={closeMenu}
+              >
+                <Icon name="close" size={20} />
+                <span>{t.closeMenu}</span>
+              </button>
+
+              <nav className="menu-sidebar-links" aria-label={t.menu}>
+                <Link
+                  href="/products"
+                  className="menu-sidebar-link menu-sidebar-current"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.exploreByCategory}
+                  <Icon name="chevron" size={17} />
+                </Link>
+                <Link
+                  href="/brands"
+                  className="menu-sidebar-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.brands}
+                </Link>
+                <Link
+                  href="/blogs"
+                  className="menu-sidebar-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.blogs}
+                </Link>
+                <Link
+                  href="/about"
+                  className="menu-sidebar-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.about}
+                </Link>
+                <Link
+                  href="/professionals"
+                  className="menu-sidebar-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.professionals}
+                </Link>
+                <Link
+                  href="/contact"
+                  className="menu-sidebar-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.contact}
+                </Link>
+                <Link
+                  href="/faq"
+                  className="menu-sidebar-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.faq}
+                </Link>
+              </nav>
+
+              <div className="menu-sidebar-contact">
+                <span>{siteConfig.location}</span>
+                <a href={`tel:${siteConfig.phones.primary}`}>
+                  <Icon name="phone" size={16} />
+                  {siteConfig.phones.primary}
+                </a>
+              </div>
+            </aside>
+
+            <section className="mega-menu-main" aria-labelledby="menu-heading">
+              <div className="mega-menu-heading">
+                <div>
+                  <p className="eyebrow">{t.productCategories}</p>
+                  <h2 id="menu-heading">{t.exploreByCategory}</h2>
+                </div>
+                <Link
+                  href="/products"
+                  className="menu-all-products"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t.viewAllProducts}
+                  <Icon name="arrow" size={17} />
+                </Link>
+              </div>
+
+              <div className="menu-category-grid">
+                {menuCategoryGroups.map((group) => (
+                  <div className="menu-category-column" key={group.title}>
+                    <h3>{group.title}</h3>
+                    {group.categories.map((category) => (
+                      <Link
+                        href={`/products/${category.slug}`}
+                        key={category.id}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {isNepali ? category.nepali : category.name}
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
     </>
   );
 }

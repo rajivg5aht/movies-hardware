@@ -16,7 +16,7 @@ export function FloatingActions() {
           rel="noreferrer"
           aria-label="Chat on WhatsApp"
         >
-          <Icon name="message" size={23} />
+          <Icon name="whatsapp" size={23} />
         </a>
       </div>
 
@@ -33,7 +33,7 @@ export function FloatingActions() {
           target="_blank"
           rel="noreferrer"
         >
-          <Icon name="message" size={18} />
+          <Icon name="whatsapp" size={18} />
           WhatsApp
         </a>
         <a href={siteConfig.mapsUrl} target="_blank" rel="noreferrer">

@@ -1,226 +1,718 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useLanguage } from "@/lib/language-context";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingActions } from "@/components/layout/FloatingActions";
+import { BlogCard } from "@/components/blog/BlogCard";
 import { Icon } from "@/components/ui/Icon";
 import { categories } from "@/data/categories";
-import { products, getFeaturedProducts } from "@/data/products";
-import { faqs } from "@/data/faqs";
-import { siteConfig, whatsappLink } from "@/data/site";
-import { ProductCard } from "@/components/products/ProductCard";
-import { CategoryCard } from "@/components/products/CategoryCard";
-import { EnquiryForm } from "@/components/enquiry/EnquiryForm";
-import { MapCard } from "@/components/contact/MapCard";
-import { FaqItem } from "@/components/ui/FaqItem";
+import { blogPosts } from "@/data/blogs";
+import { products } from "@/data/products";
+import kathaImage from "../public/images/katha.png";
+
+const HERO_SLIDE_IMAGES = ["/images/heroimage.png", "/images/shower.png"] as const;
+const PRODUCT_SHOWCASE_IDS = [
+  "wall-mounted-basin",
+  "bathroom-mixer-set",
+  "floor-tiles-collection",
+  "water-pump-range",
+  "construction-machinery",
+];
+const NEW_ARRIVAL_SLIDES = [
+  { title: ["Water", "Closets"], type: "video" },
+  {
+    title: ["Wash", "Basins"],
+    type: "image",
+    src: "/images/wash.png",
+    alt: "Modern wash basins in a bathroom display",
+  },
+  {
+    title: ["Bath", "Top"],
+    type: "image",
+    src: "/images/bathtop.png",
+    alt: "Modern freestanding bathtub with illuminated water jets",
+  },
+] as const;
+const productShowcaseProducts = PRODUCT_SHOWCASE_IDS.flatMap((productId) =>
+  products.filter((product) => product.id === productId)
+);
+const BRANDS_WE_WORK_WITH = [
+  { name: "Cera", src: "/images/brands/cera.png", width: 411, height: 122 },
+  { name: "Somany", src: "/images/brands/somany.png", width: 663, height: 185 },
+  { name: "Bencardo", src: "/images/brands/bencardo.png", width: 200, height: 35 },
+  { name: "Jaquar", src: "/images/brands/jaquar.png", width: 283, height: 272 },
+  { name: "Parryware", src: "/images/brands/parryware.png", width: 391, height: 248 },
+] as const;
 
 export default function Home() {
-  const [showAll, setShowAll] = useState(false);
-  const [activeCategory, setActiveCategory] = useState("All products");
-  const [search, setSearch] = useState("");
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [requestSent, setRequestSent] = useState(false);
+  const [activeShowcaseIndex, setActiveShowcaseIndex] = useState(0);
+  const [activeArrivalIndex, setActiveArrivalIndex] = useState(0);
+  const [isArrivalVisible, setIsArrivalVisible] = useState(false);
+  const [heroStage, setHeroStage] = useState<"video" | "tiles-image" | "shower-image">("video");
+  const [heroVideoLoading, setHeroVideoLoading] = useState(true);
+  const [heroSlidesReady, setHeroSlidesReady] = useState(false);
+  const [heroWaitingForSlides, setHeroWaitingForSlides] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const heroVideoEndedRef = useRef(false);
+  const videoRevealRef = useRef<HTMLElement>(null);
+  const showcaseVideoRef = useRef<HTMLVideoElement>(null);
+  const dreamBathroomImageRef = useRef<HTMLDivElement>(null);
+  const activeArrivalIndexRef = useRef(activeArrivalIndex);
   
-  const { isNepali } = useLanguage();
+  const { isNepali, t } = useLanguage();
+
+  useEffect(() => {
+    activeArrivalIndexRef.current = activeArrivalIndex;
+  }, [activeArrivalIndex]);
+
+  useEffect(() => {
+    const section = videoRevealRef.current;
+    const video = showcaseVideoRef.current;
+    if (!section) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const REVEAL_DURATION = 1400;
+    let playTimeoutId = 0;
+    let revealed = false;
+
+    const playVideo = () => {
+      if (!video || activeArrivalIndexRef.current !== 0) return;
+      void video.play().catch((error: unknown) => {
+        console.error("Failed to play the showcase video.", error);
+      });
+    };
+
+    const resetVideo = () => {
+      if (!video) return;
+      video.pause();
+      try {
+        video.currentTime = 0;
+      } catch {
+        /* ignore reset errors while metadata loads */
+      }
+    };
+
+    if (prefersReducedMotion) {
+      section.classList.add("is-revealed");
+      playVideo();
+      return () => resetVideo();
+    }
+
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      window.clearTimeout(playTimeoutId);
+      section.classList.add("is-revealed");
+      setIsArrivalVisible(true);
+      resetVideo();
+      playTimeoutId = window.setTimeout(playVideo, REVEAL_DURATION);
+    };
+
+    const hide = () => {
+      if (!revealed) return;
+      revealed = false;
+      window.clearTimeout(playTimeoutId);
+      section.classList.remove("is-revealed");
+      setIsArrivalVisible(false);
+      resetVideo();
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.35) reveal();
+          else hide();
+        });
+      },
+      { threshold: [0, 0.35, 0.75] }
+    );
+
+    observer.observe(section);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(playTimeoutId);
+    };
+  }, []);
+
+  useEffect(() => {
+    const image = dreamBathroomImageRef.current;
+    if (
+      !image ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia("(max-width: 768px)").matches
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+
+        image.classList.add("is-revealing");
+        image.addEventListener(
+          "animationend",
+          () => image.classList.remove("is-revealing"),
+          { once: true }
+        );
+        observer.disconnect();
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(image);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const scrollToNextSection = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowDown" || event.defaultPrevented) return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest("input, textarea, select, button, a, [contenteditable='true']")
+      ) {
+        return;
+      }
+
+      const stops = [
+        document.querySelector<HTMLElement>(".hero-video-hero"),
+        document.getElementById("products"),
+        document.querySelector<HTMLElement>(".video-reveal-section"),
+        document.getElementById("dream-bathroom"),
+      ].filter((element): element is HTMLElement => Boolean(element));
+
+      if (stops.length < 2) return;
+
+      const focusLine = window.innerHeight * 0.4;
+      let currentIndex = -1;
+      stops.forEach((stop, index) => {
+        const bounds = stop.getBoundingClientRect();
+        if (bounds.top <= focusLine && bounds.bottom > 0) currentIndex = index;
+      });
+
+      const nextStop = stops[currentIndex + 1];
+      if (!nextStop) return;
+
+      event.preventDefault();
+      nextStop.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    window.addEventListener("keydown", scrollToNextSection);
+    return () => window.removeEventListener("keydown", scrollToNextSection);
+  }, []);
+
+  useEffect(() => {
+    if (productShowcaseProducts.length < 2) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setActiveShowcaseIndex(
+        (currentIndex) => (currentIndex + 1) % productShowcaseProducts.length
+      );
+    }, 3000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeShowcaseIndex]);
+
+  useEffect(() => {
+    if (
+      !isArrivalVisible ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setActiveArrivalIndex(
+        (currentIndex) => (currentIndex + 1) % NEW_ARRIVAL_SLIDES.length
+      );
+    }, 5000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeArrivalIndex, isArrivalVisible]);
+
+  useEffect(() => {
+    const video = showcaseVideoRef.current;
+    if (!video) return;
+
+    if (
+      activeArrivalIndex === 0 &&
+      videoRevealRef.current?.classList.contains("is-revealed")
+    ) {
+      void video.play().catch((error: unknown) => {
+        console.error("Failed to play the showcase video.", error);
+      });
+    } else if (activeArrivalIndex !== 0) {
+      video.pause();
+    }
+  }, [activeArrivalIndex]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    Promise.all(
+      HERO_SLIDE_IMAGES.map(
+        (src) =>
+          new Promise<void>((resolve) => {
+            const image = new window.Image();
+            image.onload = () => resolve();
+            image.onerror = () => {
+              console.error(`Failed to preload hero slide image: ${src}`);
+              resolve();
+            };
+            image.src = src;
+          })
+      )
+    ).then(() => {
+      if (!isMounted) return;
+
+      setHeroSlidesReady(true);
+      if (heroVideoEndedRef.current) {
+        setHeroWaitingForSlides(false);
+        setHeroVideoLoading(false);
+        setHeroStage("tiles-image");
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const restartHeroVideo = () => {
+      heroVideoEndedRef.current = false;
+      setHeroWaitingForSlides(false);
+      setHeroVideoLoading(false);
+      setHeroStage("video");
+
+      const video = heroVideoRef.current;
+      if (!video) return;
+
+      video.currentTime = 0;
+      void video.play().catch((error: unknown) => {
+        console.error("Failed to restart the hero video.", error);
+      });
+    };
+
+    window.addEventListener("msttl:restart-hero", restartHeroVideo);
+    return () => window.removeEventListener("msttl:restart-hero", restartHeroVideo);
+  }, []);
+
+  useEffect(() => {
+    if (heroStage === "video") return;
+
+    const timeoutId = window.setTimeout(() => {
+      if (heroStage === "tiles-image") {
+        setHeroStage("shower-image");
+        return;
+      }
+
+      setHeroVideoLoading(true);
+      setHeroWaitingForSlides(false);
+      heroVideoEndedRef.current = false;
+      setHeroStage("video");
+      const video = heroVideoRef.current;
+      if (video) {
+        video.currentTime = 0;
+        void video.play().catch((error: unknown) => {
+          console.error("Failed to restart the hero video.", error);
+        });
+      }
+    }, 5000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [heroStage]);
   
-  const t = isNepali ? {
-    home: "होम", products: "उत्पादन", brands: "ब्रान्ड", about: "हाम्रो बारेमा", why: "हामीलाई किन रोज्ने", contact: "सम्पर्क", enquire: "सोधपुछ गर्नुहोस्", explore: "उत्पादन हेर्नुहोस्", heroEyebrow: "जगाती, भक्तपुरमा विश्वसनीय स्थानीय आपूर्तिकर्ता", hero: "प्लम्बिङ, सेनिटरी र निर्माणका लागि आवश्यक सबै सामग्री", heroBody: "पाइप र फिटिङदेखि सेनिटरीवेयर, बाथरुम फिटिङ, टायल्स, वाटर पम्प र मेसिनरीसम्म — आवश्यक उत्पादनहरू एकै ठाउँमा खोज्नुहोस्।", location: "जगाती, भक्तपुर", categories: "हाम्रा उत्पादनहरू हेर्नुहोस्", categoryBody: "घर, निर्माण परियोजना, प्लम्बिङ कार्य र पेशागत आवश्यकताका लागि गुणस्तरीय सामग्री।", view: "वर्ग हेर्नुहोस्", featured: "छनोटका उत्पादनहरू", featuredBody: "घर होस् वा साइट — आफ्नो आवश्यकताको लागि सामग्री पत्ता लगाउनुहोस्।", help: "सही उत्पादन खोज्न सहयोग चाहिन्छ?", helpBody: "तपाईंको कामबारे केही जानकारी दिनुहोस्। हामीलाई तपाईंको लागि सही दिशामा लैजान চিহ্নিত गर्नुहोस्।", know: "मलाई के चाहिन्छ थाहा छ", find: "उत्पादन खोज्न सहयोग चाहिन्छ", trust: "स्थानीय अनुभव, स्पष्ट सहयोग", trustBody: "हामीले चाहिने सामग्री र सम्बन्धित सहयोग सजिलै पाउन सकियोस् भन्नेमा ध्यान दिन्छौँ।", journey: "सानो प्लम्बिङ पसलदेखि पूर्ण निर्माण तथा प्लम्बिङ आपूर्तिकर्तासम्म", pros: "ठेकेदार, प्लम्बर र निर्माण पेशेवरका लागि", prosBody: "आफ्नो परियोजनाको आवश्यकता पठाउनुहोस्। हामी सामग्री विकल्प, मात्रा र उपलब्धता जाँच्न सहयोग गर्छौँ।", send: "आवश्यकता पठाउनुहोस्", large: "ठूलो आवश्यकताका लागि?", largeBody: "आफ्नो परियोजनाको विवरण दिनुहोस् र हामीसँग कुरा सुरु गर्नुहोस्।", formName: "तपाईंको नाम", formPhone: "फोन / ह्वाट्सएप", formNeed: "तपाईंलाई के चाहिन्छ?", formQty: "अनुमानित मात्रा", formMessage: "थप विवरण", submit: "ह्वाट्सएपमा सोधपुछ पठाउनुहोस्", faq: "सोधिने प्रश्नहरू", visit: "हाम्रो स्टोरमा आउनुहोस्", directions: "बाटो पत्ता लगाउनुहोस्", call: "फोन गर्नुहोस्", chat: "ह्वाट्सएपमा कुरा गर्नुहोस्", footer: "प्लम्बिङ, सेनिटरी, बाथरुम फिटिङ, टायल्स, पम्प, मेसिनरी र निर्माण-सम्बन्धित उत्पादनहरू।"
-  } : {
-    home: "Home", products: "Products", brands: "Brands", about: "About Us", why: "Why Choose Us", contact: "Contact", enquire: "Enquire now", explore: "Explore products", heroEyebrow: "A trusted local supplier in Jagati, Bhaktapur", hero: "Everything you need for plumbing, sanitary & construction", heroBody: "From pipes and fittings to sanitaryware, bathroom fittings, tiles, water pumps and machinery — find the products your project needs in one helpful place.", location: "Jagati, Bhaktapur", categories: "Explore our products", categoryBody: "Quality products for homes, construction projects, plumbing work and professional requirements.", view: "View category", featured: "Featured for your project", featuredBody: "Find considered product ranges for the home, workshop or site.", help: "Need help finding the right product?", helpBody: "Tell us a little about the job. We’ll help point you in the right direction.", know: "I know what I need", find: "Help me find a product", trust: "Local knowledge, helpful service", trustBody: "We focus on making it simpler to find what you need and get practical guidance when you need it.", journey: "From a small plumbing store to a complete construction & plumbing supplier", pros: "For contractors, plumbers & construction professionals", prosBody: "Send your project requirement. We can help you check material options, quantities and availability.", send: "Send your requirement", large: "Have a large requirement?", largeBody: "Share a few project details and start a conversation with our team.", formName: "Your name", formPhone: "Phone / WhatsApp", formNeed: "What do you need?", formQty: "Approximate quantity", formMessage: "Anything else we should know?", submit: "Send enquiry on WhatsApp", faq: "Frequently asked questions", visit: "Visit our store", directions: "Get directions", call: "Call us", chat: "Chat on WhatsApp", footer: "Plumbing, sanitary, bathroom fittings, tiles, pumps, machinery and construction-related products."
-  };
+  const activeHeroIndicatorLoading = heroStage !== "video" || heroVideoLoading;
+  const heroSlideDestination =
+    heroStage === "tiles-image"
+      ? {
+          href: "/products/tiles",
+          label: isNepali ? "टायल्स हेर्नुहोस्" : "Explore tiles",
+        }
+      : heroStage === "shower-image"
+        ? {
+            href: "/products/showers",
+            label: isNepali ? "शावर हेर्नुहोस्" : "Explore showers",
+          }
+        : {
+            href: "/products/faucets",
+            label: isNepali ? "धाराहरू हेर्नुहोस्" : "Explore faucets",
+          };
+  const innovationFeatures = [
+    {
+      icon: "waterSaving",
+      title: t.innovationWaterSaving,
+      body: t.innovationWaterSavingBody,
+    },
+    {
+      icon: "smartControls",
+      title: t.innovationSmartControls,
+      body: t.innovationSmartControlsBody,
+    },
+    {
+      icon: "advancedFinishes",
+      title: t.innovationAdvancedFinishes,
+      body: t.innovationAdvancedFinishesBody,
+    },
+    {
+      icon: "sustainableManufacturing",
+      title: t.innovationSustainable,
+      body: t.innovationSustainableBody,
+    },
+  ] as const;
+  const activeNewArrival = NEW_ARRIVAL_SLIDES[activeArrivalIndex];
 
-  const visibleCategories = showAll ? categories : categories.slice(0, 6);
-  const featuredProds = getFeaturedProducts().slice(0, 4);
-
-  return <main>
+  return <main className="home-page">
     <SiteHeader />
     
-    <section className="hero" id="home">
-      <div className="hero-grid" />
-      <div className="shell hero-content">
-        <div className="hero-copy">
-          <p className="eyebrow light-eyebrow"><span /> {t.heroEyebrow}</p>
-          <h1>{t.hero}</h1>
-          <p className="hero-text">{t.heroBody}</p>
-          <div className="hero-actions">
-            <Link href="/products" className="button button-copper">{t.explore} <Icon name="arrow" size={18} /></Link>
-            <a className="button button-outline-light" href={whatsappLink("Hello, I would like to enquire about a product.")} target="_blank" rel="noreferrer"><Icon name="message" size={19} /> {t.enquire}</a>
-          </div>
-          <a className="hero-location" href={siteConfig.mapsUrl} target="_blank" rel="noreferrer"><span><Icon name="pin" size={17} /></span>{siteConfig.location}<Icon name="arrow" size={16} /></a>
-        </div>
-        <div className="hero-media" aria-label="Modern sanitaryware and fittings collection">
-          <div className="hero-image-main" />
-          <div className="hero-image-detail" />
-          <div className="hero-label"><span>Since</span><strong>2060 <small>B.S.</small></strong><p>Built through trust</p></div>
-          <div className="hero-products-note"><Icon name="layers" size={19} /><span>Bathroom fittings<br /><strong>• Pipes • Tiles • Pumps</strong></span></div>
-        </div>
+    <section className="hero hero-video-hero" id="home">
+      <div className="hero-video-layer" aria-hidden="true">
+        <video
+          ref={heroVideoRef}
+          className="hero-background-video"
+          autoPlay={heroStage === "video"}
+          muted
+          playsInline
+          preload="metadata"
+          tabIndex={-1}
+          onCanPlay={() => setHeroVideoLoading(false)}
+          onPlay={(event) => {
+            setHeroVideoLoading(false);
+            event.currentTarget
+              .closest<HTMLElement>(".hero-video-hero")
+              ?.style.setProperty("--video-progress", "0%");
+          }}
+          onPlaying={() => setHeroVideoLoading(false)}
+          onWaiting={() => setHeroVideoLoading(true)}
+          onTimeUpdate={(event) => {
+            const { currentTime, duration } = event.currentTarget;
+            if (Number.isFinite(duration) && duration > 0) {
+              const hero = event.currentTarget.closest<HTMLElement>(".hero-video-hero");
+              hero?.style.setProperty(
+                "--video-progress",
+                `${(currentTime / duration) * 100}%`
+              );
+            }
+          }}
+          onEnded={(event) => {
+            event.currentTarget.pause();
+            heroVideoEndedRef.current = true;
+            if (heroSlidesReady) {
+              setHeroVideoLoading(false);
+              setHeroStage("tiles-image");
+            } else {
+              setHeroVideoLoading(true);
+              setHeroWaitingForSlides(true);
+            }
+            event.currentTarget
+              .closest<HTMLElement>(".hero-video-hero")
+              ?.style.setProperty("--video-progress", "100%");
+          }}
+        >
+          <source src="/videos/hero.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <div
+        className={`hero-poster-image${heroStage !== "video" ? " is-visible" : ""}${heroStage === "shower-image" ? " is-shower" : ""}`}
+        aria-hidden="true"
+      />
+      <div className="hero-video-shade" aria-hidden="true" />
+      <Link
+        href={heroSlideDestination.href}
+        className="hero-slide-link"
+        aria-label={heroSlideDestination.label}
+      />
+      <div key={heroStage} className="hero-caption">
+        {heroStage === "tiles-image" ? (
+          <>
+            <p>Explore</p>
+            <h1>
+              <span>Tiles &amp; Surfaces</span>
+            </h1>
+          </>
+        ) : heroStage === "shower-image" ? (
+          <>
+            <p>Explore</p>
+            <h1>
+              <span>Shower Collection</span>
+            </h1>
+          </>
+        ) : (
+          <>
+            <p>Explore</p>
+            <h1>
+              <span>Italian Collection</span>
+              <span>Faucets</span>
+            </h1>
+          </>
+        )}
+      </div>
+      <div
+        className={`hero-indicators${heroStage !== "video" ? " is-poster" : ""}`}
+        role="img"
+        aria-label={
+          heroStage === "tiles-image"
+            ? "Tiles and surfaces image displayed"
+            : heroStage === "shower-image"
+              ? "Shower image displayed"
+            : heroWaitingForSlides
+              ? "Loading collection images"
+              : heroVideoLoading
+                ? "Loading collection video"
+              : "Collection video playing"
+        }
+      >
+        {(["video", "tiles-image", "shower-image"] as const).map((stage) => (
+          <span
+            key={stage}
+            className={
+              heroStage === stage
+                ? `hero-loading-ring${activeHeroIndicatorLoading ? " is-loading" : ""}`
+                : "hero-indicator-dot"
+            }
+            aria-hidden="true"
+          />
+        ))}
       </div>
     </section>
     
-    <section className="quick-find shell" aria-label="Product finder">
-      <div className="quick-find-intro">
-        <span className="finder-icon"><Icon name="search" size={22} /></span>
-        <div><strong>{t.help}</strong><p>{t.helpBody}</p></div>
-      </div>
-      <div className="quick-find-actions">
-        <Link href="/products" className="quick-button active"><Icon name="layers" size={19} /> {t.know}<Icon name="arrow" size={17} /></Link>
-        <Link href="/enquire" className="quick-button"><Icon name="message" size={19} /> {t.find}<Icon name="arrow" size={17} /></Link>
-      </div>
-    </section>
-
-    <section className="section categories-section" id="products">
-      <div className="shell">
-        <div className="section-heading heading-row">
-          <div><p className="eyebrow">PRODUCT RANGE</p><h2>{t.categories}</h2><p>{t.categoryBody}</p></div>
-          <Link href="/products" className="text-link desktop-only">View all categories <Icon name="arrow" size={18} /></Link>
-        </div>
-        <div className="category-grid">
-          {visibleCategories.map((category) => (
-            <CategoryCard key={category.id} category={category} />
-          ))}
-        </div>
-        <Link href="/products" className="text-link mobile-only show-categories">View all categories <Icon name="arrow" size={18} /></Link>
-      </div>
-    </section>
-
-    <section className="section featured-section" id="featured">
-      <div className="shell">
-        <div className="featured-top">
-          <div className="section-heading compact"><p className="eyebrow">READY TO EXPLORE</p><h2>{t.featured}</h2><p>{t.featuredBody}</p></div>
-        </div>
-        <div className="product-grid">
-          {featuredProds.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-        <div className="catalogue-foot">
-          <p><span><Icon name="check" size={15} /></span> Product availability and pricing can vary by size, specification and quantity.</p>
-          <a className="text-link" href={whatsappLink("Hello, I would like to see more product options.")} target="_blank" rel="noreferrer">Ask for more options <Icon name="arrow" size={17} /></a>
-        </div>
-      </div>
-    </section>
-
-    <section className="brands-section" id="brands">
-      <div className="shell brands-layout">
-        <div className="section-heading compact"><p className="eyebrow">OUR PRODUCT NETWORK</p><h2>Brands we work with</h2><p>Recognisable product ranges from brands available through our store.</p></div>
-        <div className="brand-cards">
-          <div className="brand-card"><strong>nepa<span>top</span></strong><small>Pipes &amp; fittings</small></div>
-          <div className="brand-card tata"><strong>TATA</strong><small>Water Pumps</small></div>
-          <Link href="/brands" className="brand-placeholder"><Icon name="plus" size={19} /><span>View all<br />brands</span></Link>
-        </div>
-      </div>
-    </section>
-
-    <section className="trust-section section" id="why">
-      <div className="shell trust-layout">
-        <div className="trust-visual">
-          <div className="visual-panel"><p>STARTED SMALL.<br /><span>BUILT THROUGH TRUST.</span></p><div className="visual-years">2060<small>B.S.</small></div></div>
-          <div className="trust-photo"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=950&q=85" alt="A bright product showroom interior" loading="lazy" /></div>
-        </div>
-        <div className="trust-copy">
-          <p className="eyebrow">WHY MOVIES</p><h2>{t.trust}</h2><p className="large-body">{t.trustBody}</p>
-          <div className="reason-list">
-            <div><span><Icon name="shield" size={22} /></span><p><strong>Established since 2060 B.S.</strong><small>A long-running local business serving growing customer needs.</small></p></div>
-            <div><span><Icon name="layers" size={22} /></span><p><strong>Wide, practical product range</strong><small>From plumbing essentials to finishes, fittings, pumps and machinery.</small></p></div>
-            <div><span><Icon name="building" size={22} /></span><p><strong>For homes and project sites</strong><small>Useful for homeowners, plumbers, contractors and construction professionals.</small></p></div>
+    <section className="section categories-section product-showcase-section" id="products">
+      <div className="shell product-showcase-layout">
+        <div className="product-showcase-copy">
+          <p className="eyebrow">PRODUCT RANGE</p>
+          <h2>
+            {isNepali ? "उत्पादन श्रेणीहरू अन्वेषण गर्नुहोस्" : "Explore Product Categories"}
+          </h2>
+          <p>
+            {isNepali
+              ? "ग्राहकहरूले विश्वास र माया गरेका उत्कृष्ट तथा धेरै बिक्री हुने उत्पादनहरू।"
+              : "Top-rated, best-selling products trusted and loved by our customers."}
+          </p>
+          <div className="product-showcase-pagination" aria-label="Choose a featured product">
+            {productShowcaseProducts.map((product, index) => (
+              <button
+                key={product.id}
+                type="button"
+                className={index === activeShowcaseIndex ? "is-active" : ""}
+                aria-label={`Show ${product.name}`}
+                aria-current={index === activeShowcaseIndex ? "true" : undefined}
+                aria-controls="product-showcase-carousel"
+                onClick={() => setActiveShowcaseIndex(index)}
+              />
+            ))}
           </div>
-          <Link href="/about" className="text-link">Read our story <Icon name="arrow" size={18} /></Link>
+          <Link href="/products" className="text-link product-showcase-all">
+            View all categories <Icon name="arrow" size={18} />
+          </Link>
+        </div>
+
+        <div
+          className="product-showcase-viewport"
+          id="product-showcase-carousel"
+          role="region"
+          aria-label="Featured products"
+          aria-live="off"
+        >
+          {productShowcaseProducts.map((product, index) => {
+            const relativePosition =
+              (index - activeShowcaseIndex + productShowcaseProducts.length) %
+              productShowcaseProducts.length;
+            const positionClass =
+              relativePosition === 0
+                ? "is-active"
+                : relativePosition === 1
+                  ? "is-next"
+                  : relativePosition === 2
+                    ? "is-after"
+                    : relativePosition === productShowcaseProducts.length - 1
+                      ? "is-previous"
+                      : "is-hidden";
+            const category = categories.find(
+              (item) => item.id === product.categoryId
+            );
+            const categoryName = category
+              ? isNepali
+                ? category.nepali
+                : category.name
+              : product.category;
+
+            return (
+              <Link
+                key={product.id}
+                href={`/products/${product.categoryId}`}
+                className={`product-showcase-card ${positionClass}`}
+                aria-label={`${product.name}. View ${categoryName} category`}
+                aria-hidden={relativePosition > 2}
+                tabIndex={relativePosition <= 2 ? 0 : -1}
+              >
+                <span className="product-showcase-image">
+                  <img src={product.image} alt={product.name} loading="eager" />
+                </span>
+                <span className="product-showcase-caption">
+                  <small>{categoryName}</small>
+                  <strong>{product.name}</strong>
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </section>
 
-    <section className="journey-section" id="about">
-      <div className="shell">
-        <div className="journey-heading"><p className="eyebrow light-eyebrow"><span /> OUR JOURNEY</p><h2>{t.journey}</h2></div>
-        <div className="timeline">
-          <article><span>01</span><small>2060 B.S.</small><h3>Business established</h3><p>A small store began with a focus on plumbing products.</p></article>
-          <article><span>02</span><small>THE START</small><h3>NPR 50,000 initial capital</h3><p>Built with a modest beginning and a focus on serving customers well.</p></article>
-          <article><span>03</span><small>GROWING WITH NEEDS</small><h3>More for every project</h3><p>The product range grew naturally as customer requirements expanded.</p></article>
-          <article><span>04</span><small>TODAY</small><h3>A broader supplier</h3><p>Plumbing, sanitary, fittings, tiles, pumps, machinery and more.</p></article>
+    <section
+      className="video-reveal-section"
+      id="featured"
+      ref={videoRevealRef}
+      aria-labelledby="new-arrivals-heading"
+    >
+      <div className="video-reveal-frame">
+        <video
+          ref={showcaseVideoRef}
+          className={`video-reveal-video${activeArrivalIndex === 0 ? " is-active" : ""}`}
+          src="/videos/new.mp4"
+          aria-hidden="true"
+          muted
+          loop
+          playsInline
+          preload="auto"
+          tabIndex={-1}
+        />
+        {NEW_ARRIVAL_SLIDES.map((slide, index) =>
+          slide.type === "image" ? (
+            <Image
+              key={slide.src}
+              className={`video-reveal-image${activeArrivalIndex === index ? " is-active" : ""}`}
+              src={slide.src}
+              alt={slide.alt}
+              aria-hidden={activeArrivalIndex !== index}
+              fill
+              sizes="100vw"
+              loading="lazy"
+            />
+          ) : null
+        )}
+        <div className="video-reveal-caption">
+          <p className="video-reveal-caption-eyebrow">New Arrivals</p>
+          <h2 className="video-reveal-caption-title" id="new-arrivals-heading">
+            {activeNewArrival.title.map((word) => (
+              <span key={word}>{word}</span>
+            ))}
+          </h2>
         </div>
-      </div>
-    </section>
-
-    <section className="professional-section">
-      <div className="shell professional-inner">
-        <div>
-          <p className="eyebrow">PROJECT SUPPORT</p><h2>{t.pros}</h2><p>{t.prosBody}</p>
-          <div className="professional-list">
-            <span><Icon name="check" size={16} /> Product options</span>
-            <span><Icon name="check" size={16} /> Quantity checks</span>
-            <span><Icon name="check" size={16} /> Availability enquiries</span>
-          </div>
-        </div>
-        <div className="professional-actions">
-          <a className="button button-copper" href={whatsappLink("Hello, I have a project requirement. Please help me check materials and quantities.")} target="_blank" rel="noreferrer">{t.send} <Icon name="arrow" size={18} /></a>
-          <a className="button button-outline-dark" href={whatsappLink("Hello, I would like to discuss my requirement.")} target="_blank" rel="noreferrer"><Icon name="message" size={19} /> {t.chat}</a>
-        </div>
-      </div>
-    </section>
-
-    <section className="enquiry-section section" id="project-enquiry">
-      <div className="shell enquiry-layout">
-        <div className="enquiry-copy">
-          <p className="eyebrow">BULK &amp; PROJECT ENQUIRY</p><h2>{t.large}</h2><p>{t.largeBody}</p>
-          <div className="enquiry-contact">
-            <span><Icon name="message" size={22} /></span>
-            <div><strong>Prefer WhatsApp?</strong><a href={whatsappLink("Hello, I have a bulk or project requirement.")} target="_blank" rel="noreferrer">Chat with us now <Icon name="arrow" size={15} /></a></div>
-          </div>
-          <div className="enquiry-image"><img src="https://images.unsplash.com/photo-1540574163026-643ea20ade25?auto=format&fit=crop&w=1000&q=85" alt="Materials arranged for a construction project" loading="lazy" /></div>
-        </div>
-        <EnquiryForm />
-      </div>
-    </section>
-
-    <section className="faq-section section">
-      <div className="shell faq-layout">
-        <div className="section-heading compact">
-          <p className="eyebrow">HELPFUL INFORMATION</p><h2>{t.faq}</h2>
-          <p>Have another question? A call or WhatsApp message is the fastest way to reach us.</p>
-          <Link className="text-link" href="/faq">View all FAQs <Icon name="arrow" size={18} /></Link>
-        </div>
-        <div className="faq-list">
-          {faqs.slice(0, 4).map((faq, index) => (
-            <FaqItem
-              key={index}
-              question={faq.question}
-              answer={faq.answer}
-              isOpen={openFaq === index}
-              onToggle={() => setOpenFaq(openFaq === index ? null : index)}
+        <div className="new-arrival-pagination" aria-label="Choose a new arrival">
+          {NEW_ARRIVAL_SLIDES.map((slide, index) => (
+            <button
+              key={slide.title.join(" ")}
+              type="button"
+              className={index === activeArrivalIndex ? "is-active" : ""}
+              aria-label={`Show ${slide.title.join(" ")}`}
+              aria-current={index === activeArrivalIndex ? "true" : undefined}
+              onClick={() => setActiveArrivalIndex(index)}
             />
           ))}
         </div>
       </div>
     </section>
 
-    <section className="location-section" id="contact">
-      <div className="shell location-layout">
-        <div className="location-copy">
-          <p className="eyebrow">FIND US EASILY</p><h2>{t.visit}</h2>
-          <h3>Movies Sanitary and Tiles<br />Trade Link</h3>
-          <p className="address"><Icon name="pin" size={19} /> {siteConfig.location}</p>
-          <div className="location-actions">
-            <a className="button button-copper" href={siteConfig.mapsUrl} target="_blank" rel="noreferrer"><Icon name="pin" size={18} /> {t.directions}</a>
-            <a className="button button-outline-dark" href={`tel:${siteConfig.phones.primary}`}><Icon name="phone" size={18} /> {t.call}</a>
-          </div>
-          <div className="number-list">
-            <a href={`tel:${siteConfig.phones.primary}`}><small>CALL</small>{siteConfig.phones.primary}</a>
-            <a href={`tel:${siteConfig.phones.secondary}`}><small>CALL</small>{siteConfig.phones.secondary}</a>
-          </div>
+    <section className="dream-bathroom-section section" id="dream-bathroom">
+      <div className="shell dream-bathroom-layout">
+        <div className="dream-bathroom-image" ref={dreamBathroomImageRef}>
+          <Image
+            src="/images/premium.png"
+            alt="A premium marble bathroom with a freestanding bathtub and double vanity"
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+          />
         </div>
-        <MapCard />
+        <div className="dream-bathroom-copy">
+          <h2>{isNepali ? "तपाईंको सपनाको बाथरुम डिजाइन गर्नुहोस्" : "Dream Bathroom Designs"}</h2>
+          <p>
+            {isNepali
+              ? "आफ्नो ठाउँलाई दक्षता, आराम र सुविधाका लागि डिजाइन गरिएका नवीनतम उत्पादनहरूद्वारा स्मार्ट बनाउनुहोस्।"
+              : "Transform your space into a smart space with the latest products designed for efficiency, comfort, and convenience."}
+          </p>
+          <Link href="/products/bathroom-fittings" className="button button-copper dream-bathroom-button">
+            {isNepali ? "अन्वेषण गर्नुहोस्" : "EXPLORE"} <Icon name="arrow" size={17} />
+          </Link>
+        </div>
       </div>
     </section>
 
-    <section className="contact-strip">
-      <div className="shell contact-strip-inner">
-        <div><p>Need a product or have a question?</p><strong>Talk to our team today.</strong></div>
-        <div>
-          <a className="button button-copper" href={whatsappLink("Hello, I would like to enquire about a product.")} target="_blank" rel="noreferrer"><Icon name="message" size={19} /> {t.chat}</a>
-          <a className="button button-outline-light" href={`tel:${siteConfig.phones.primary}`}><Icon name="phone" size={19} /> {siteConfig.phones.primary}</a>
+    <section className="section blog-preview-section" aria-labelledby="home-blogs-heading">
+      <div className="shell">
+        <div className="blog-preview-heading">
+          <h2 id="home-blogs-heading">{t.blogs}</h2>
+          <Link href="/blogs" className="blog-view-all">
+            {t.viewAllBlogs} <Icon name="arrow" size={17} />
+          </Link>
+        </div>
+        <div className="blog-preview-grid">
+          {blogPosts.slice(0, 3).map((post) => (
+            <BlogCard key={post.slug} post={post} compact />
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section className="section our-story-section" aria-labelledby="home-story-heading">
+      <div className="shell our-story-layout">
+        <div className="our-story-image">
+          <Image
+            src={kathaImage}
+            alt="Bathroom fittings displayed in a showroom"
+            fill
+            sizes="(max-width: 760px) 100vw, 42vw"
+          />
+        </div>
+        <div className="our-story-copy">
+          <h2 id="home-story-heading">{t.ourStoryTitle}</h2>
+          <p>{t.ourStoryBody}</p>
+          <Link href="/about" className="button button-copper our-story-link">
+            {t.aboutMsttl} <Icon name="arrow" size={17} />
+          </Link>
+        </div>
+      </div>
+    </section>
+
+    <section className="section brands-strip-section" aria-labelledby="home-brands-heading">
+      <div className="shell">
+        <h2 id="home-brands-heading">
+          {isNepali ? "हाम्रा ब्रान्ड साझेदारहरू" : "Our Brand Partners"}
+        </h2>
+        <div className="brands-strip">
+          {BRANDS_WE_WORK_WITH.map((brand) => (
+            <span className="brands-strip-mark" key={brand.name}>
+              <Image
+                src={brand.src}
+                alt={brand.name}
+                width={brand.width}
+                height={brand.height}
+                className={`brands-strip-logo brands-strip-logo--${brand.name.toLowerCase()}`}
+              />
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section className="innovation-section" aria-labelledby="innovation-heading">
+      <div className="shell innovation-layout">
+        <h2 id="innovation-heading">{t.innovationTitle}</h2>
+        <div className="innovation-features">
+          {innovationFeatures.map((feature) => (
+            <article className="innovation-feature" key={feature.title}>
+              <Icon name={feature.icon} size={48} />
+              <h3>{feature.title}</h3>
+              <p>{feature.body}</p>
+            </article>
+          ))}
         </div>
       </div>
     </section>
